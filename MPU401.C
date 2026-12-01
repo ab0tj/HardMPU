@@ -34,6 +34,7 @@
 /* HardMPU includes */
 #include <avr/sfr_defs.h>
 #include <avr/io.h>
+#include <avr/interrupt.h>
 
 /* SOFTMPU: Additional defines, typedefs etc. for C */
 typedef unsigned short Bit16u;
@@ -56,11 +57,12 @@ void MPU401_ResetDone(void); /* SOFTMPU */
 void MPU401_EOIHandler(void);
 static void MPU401_Reset(void);
 static void MPU401_EOIHandlerDispatch(void);
+static void ClockSchedule(void); /* HardMPU */
 
 #define MPU401_VERSION  0x15
 #define MPU401_REVISION 0x01
 #define MPU401_QUEUE 32
-#define MPU401_TIMECONSTANT 58000 /* SOFTMPU: Was 60000 */
+#define MPU401_TIMECONSTANT 60000 /* HardMPU: exact with a 4 kHz timer (SoftMPU used 58000) */
 #define MPU401_RESETBUSY 27*(RTCFREQ/1000) /* SOFTMPU */
 
 enum MpuMode { M_UART,M_INTELLIGENT };
@@ -114,6 +116,7 @@ static struct {
 	} state;
 	struct {
 		Bit8u timebase,old_timebase;
+		Bitu frac;	/* HardMPU: carried remainder of the clock period */
 		Bit8u tempo,old_tempo;
 		Bit8u tempo_rel,old_tempo_rel;
 		Bit8u tempo_grad;
@@ -126,8 +129,13 @@ Bit8u QueueUsed() {
 	return mpu.queue_used;
 }
 
+/* HardMPU: The queue is used with interrupts off. Playback in the timer
+   interrupt adds requests to it while the main loop takes bytes out. */
 static void QueueByte(Bit8u data) {
+	Bit8u sreg;
 	if (mpu.state.block_ack) {mpu.state.block_ack=false;return;}
+	sreg=SREG;
+	cli();
 	if (mpu.queue_used==0 && mpu.intelligent) mpu.state.irq_pending=true;
 	if (mpu.queue_used<MPU401_QUEUE) {
 		Bit8u pos=mpu.queue_used+mpu.queue_pos;
@@ -136,11 +144,15 @@ static void QueueByte(Bit8u data) {
 		mpu.queue_used++;
 		mpu.queue[pos]=data;
 	} /*else LOG(LOG_MISC,LOG_NORMAL)("MPU401:Data queue full");*/ /* SOFTMPU */
+	SREG=sreg;
 }
 
 static void ClrQueue(void) {
+	Bit8u sreg=SREG;
+	cli();
 	mpu.queue_used=0;
 	mpu.queue_pos=0;
+	SREG=sreg;
 }
 
 void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
@@ -164,7 +176,7 @@ void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
 			case  0x4:      /* Stop */
 				PIC_RemoveEvents(MPU_EVENT);
 				mpu.state.playing=false;
-				for (i=0xb0;i<0xbf;i++) {  /* All notes off */
+				for (i=0xb0;i<=0xbf;i++) {  /* All notes off (HardMPU: channel 16 too) */
 					MIDI_RawOutByte(i);
 					MIDI_RawOutByte(0x7b);
 					MIDI_RawOutByte(0);
@@ -174,7 +186,8 @@ void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
 				/*LOG(LOG_MISC,LOG_NORMAL)("MPU-401:Intelligent mode playback started");*/ /* SOFTMPU */
 				mpu.state.playing=true;
 				PIC_RemoveEvents(MPU_EVENT);
-                PIC_AddEvent(MPU_EVENT,(Bitu)MPU401_TIMECONSTANT/(mpu.clock.tempo*mpu.clock.timebase));
+				mpu.clock.frac=0;
+				ClockSchedule();
 				ClrQueue();
 				break;
 		}
@@ -269,7 +282,7 @@ void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
 			break;
 		case 0xb9:      /* Clear play map */
 		case 0xb8:      /* Clear play counters */
-			for (i=0xb0;i<0xbf;i++) {  /* All notes off */
+			for (i=0xb0;i<=0xbf;i++) {  /* All notes off (HardMPU: channel 16 too) */
 				MIDI_RawOutByte((Bit8u)i);
 				MIDI_RawOutByte(0x7b);
 				MIDI_RawOutByte(0);
@@ -308,11 +321,14 @@ void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
 
 Bit8u MPU401_ReadData(void) { /* SOFTMPU */
 	Bit8u ret=MSG_MPU_ACK;	// HardMPU: we shouldn't be running this function if the queue is empty.
+	Bit8u sreg=SREG;	/* HardMPU: see QueueByte */
+	cli();
 	//if (mpu.queue_used) {
 		if (mpu.queue_pos>=MPU401_QUEUE) mpu.queue_pos-=MPU401_QUEUE;
 		ret=mpu.queue[mpu.queue_pos];
 		mpu.queue_pos++;mpu.queue_used--;
 	//}
+	SREG=sreg;
 	if (!mpu.intelligent) return ret;
 
 	if (ret>=0xf0 && ret<=0xf7) { /* MIDI data request */
@@ -569,7 +585,6 @@ static void UpdateConductor(void) {
 void MPU401_Event(void) {
 	/* SOFTMPU */
 	Bit8u i;
-	Bitu new_time;
 	if (mpu.mode==M_UART) return;
 	if (mpu.state.irq_pending) goto next_event;
 	for (i=0;i<8;i++) { /* Decrease counters */
@@ -592,8 +607,19 @@ void MPU401_Event(void) {
 	if (!mpu.state.irq_pending && mpu.state.req_mask) MPU401_EOIHandler();
 next_event:
 	PIC_RemoveEvents(MPU_EVENT);
+	ClockSchedule();
+}
+
+/* HardMPU: Schedule the next internal clock. The period in 4 kHz ticks is
+   60000/(tempo*timebase/4); the remainder is carried over so the average
+   rate is exact (e.g. 19.33 ticks at tempo 100, timebase 120). */
+static void ClockSchedule(void) {
+	Bitu new_time,delay;
 	if ((new_time=mpu.clock.tempo*mpu.clock.timebase)==0) return;
-        PIC_AddEvent(MPU_EVENT,(Bitu)MPU401_TIMECONSTANT/new_time);
+	delay=(Bitu)MPU401_TIMECONSTANT/new_time;
+	mpu.clock.frac+=(Bitu)MPU401_TIMECONSTANT%new_time;
+	if (mpu.clock.frac>=new_time) {mpu.clock.frac-=new_time;delay++;}
+	PIC_AddEvent(MPU_EVENT,delay);
 }
 
 static void MPU401_EOIHandlerDispatch(void) {

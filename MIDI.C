@@ -34,6 +34,8 @@
 /* HardMPU includes */
 #include "config.h"
 #include <util/delay.h>
+#include <avr/io.h>
+#include <avr/interrupt.h>
 
 /* SOFTMPU: Additional defines, typedefs etc. for C */
 typedef unsigned long Bit32u;
@@ -120,11 +122,14 @@ static void PlayMsg(Bit8u* msg, Bitu len)
 {
 	// despite the name of this function, we're just going to buffer this message to send later.
 	for (Bitu i = 0; i < len; i++) {
+		Bit8u sreg = SREG;	/* HardMPU: playback in the timer interrupt also adds bytes */
+		cli();
 		unsigned int next = (unsigned int)(midi_out_buff.head + 1) % RAWBUF;
 		if (next != midi_out_buff.tail) {
 			midi_out_buff.buffer[midi_out_buff.head] = msg[i];
 			midi_out_buff.head = next;
 		}
+		SREG = sreg;
 	}
 }
 
@@ -159,8 +164,7 @@ void MIDI_RawOutByte(Bit8u data) {
 
 	/* Test for a realtime MIDI message */
 	if (data>=0xf8) {
-		midi.rt_buf[0]=data;
-		PlayMsg(midi.rt_buf,1);
+		PlayMsg(&data,1);	/* HardMPU: not rt_buf, which EXCLUSIVE data uses too */
 		return;
 	}        
 	if (data&0x80) {
@@ -227,6 +231,10 @@ void send_midi_byte() {
 	Bit8u data = midi_out_buff.buffer[midi_out_buff.tail];
 	midi_out_buff.tail = (unsigned int)(midi_out_buff.tail + 1) % RAWBUF;	// increment tail, wrap to 0 if we're at the end
 
+	if (data>=0xf8) {	/* HardMPU: real time goes out inside EXCLUSIVE too */
+		output_to_uart(data);
+		return;
+	}
 	if (midi.sysex.status==0xf0) {
 		if (!(data&0x80)) {
 			if (midi.sysex.used==SYSEX_SIZE) {
