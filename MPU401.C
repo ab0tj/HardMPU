@@ -34,6 +34,7 @@
 /* HardMPU includes */
 #include <avr/sfr_defs.h>
 #include <avr/io.h>
+#include <avr/interrupt.h>
 
 /* SOFTMPU: Additional defines, typedefs etc. for C */
 typedef unsigned short Bit16u;
@@ -59,7 +60,7 @@ static void MPU401_EOIHandlerDispatch(void);
 
 #define MPU401_VERSION  0x15
 #define MPU401_REVISION 0x01
-#define MPU401_QUEUE 32
+#define MPU401_QUEUE 64 /* HardMPU: Was 32, room for MIDI IN in UART mode */
 #define MPU401_TIMECONSTANT 58000 /* SOFTMPU: Was 60000 */
 #define MPU401_RESETBUSY 27*(RTCFREQ/1000) /* SOFTMPU */
 
@@ -313,7 +314,9 @@ Bit8u MPU401_ReadData(void) { /* SOFTMPU */
 		ret=mpu.queue[mpu.queue_pos];
 		mpu.queue_pos++;mpu.queue_used--;
 	//}
-	if (!mpu.intelligent) return ret;
+	/* HardMPU: In UART mode the queue holds MIDI IN data (F0h, F7h, F9h,
+	   FEh, ...), not MPU messages, so don't act on them. */
+	if (!mpu.intelligent || mpu.mode==M_UART) return ret;
 
 	if (ret>=0xf0 && ret<=0xf7) { /* MIDI data request */
 		mpu.state.channel=ret&7;
@@ -685,6 +688,21 @@ void MPU401_Init()
 
         /* SOFTMPU: Moved IRQ 9 handler init to asm */
 	MPU401_Reset();
+
+	/* HardMPU: Receive MIDI on the same UART we send on */
+	midi_in_select(CONFIG_MIDIPORT ? true : false);
+}
+
+/* HardMPU: A byte received on MIDI IN.
+   Called from the main loop. In UART mode the byte goes straight to the
+   host. Intelligent mode recording is not implemented yet, so the byte is
+   dropped there. */
+void MPU401_MidiIn(Bit8u val)
+{
+	if (mpu.mode!=M_UART) return;
+	cli();	/* QueueByte is also reached from the timer interrupt */
+	QueueByte(val);
+	sei();
 }
 
 /* HardMPU: Output a byte to the physical UART */
