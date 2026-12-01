@@ -1,0 +1,6 @@
+waiting for NOTE ONs on /dev/snd/midiC4D0 (Ctrl-C to stop)
+
+64 clicks
+first to last  31.3743 s   (31.5000 s at the right tempo for 64 clicks)
+beat           0.49800 s   min 0.49773  max 0.49814
+tempo          120.481   (120 expected, +0.40 %)

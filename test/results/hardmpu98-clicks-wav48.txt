@@ -1,0 +1,5 @@
+hardmpu98-clicks48.wav (MU500 line out, UA-1000, 48 kHz): 48000 Hz, channel 5 of 12 used
+64 clicks
+first to last  31.5011 s   (31.5000 s at the right tempo for 64 clicks)
+beat           0.50002 s   min 0.49990  max 0.50010
+tempo          119.996   (120 expected, -0.00 %)

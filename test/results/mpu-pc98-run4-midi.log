@@ -1,0 +1,45 @@
+start 2026-12-01 14:22:51
+      0.1 out FC FC  (F8 x412)
+   8684.2 out   (F8 x26)
+   9330.4 --- test 17 (marker) ---
+   9331.7 out FA  (F8 x9)
+   9530.5 in  B0 7C 00
+   9533.2 out B0 7C 00  (F8 x4)
+   9630.5 in  B0 7E 01
+   9632.9 out B0 7E 01  (F8 x4)
+   9730.5 in  B0 7A 00
+   9752.1 out   (F8 x4)
+   9830.5 in  B0 79 00
+   9832.5 out B0 79 00  (F8 x4)
+   9930.5 in  B0 78 00
+   9932.7 out B0 78 00 FC FC  (F8 x445)
+  21079.8 out   (F8 x26)
+  21725.3 --- test 18 (marker) ---
+  21727.3 out FA  (F8 x9)
+  21925.4 in  B0 7C 00
+  21928.0 out B0 7C 00  (F8 x4)
+  22025.4 in  B0 7E 01
+  22027.4 out B0 7E 01  (F8 x4)
+  22125.4 in  B0 7A 00
+  22147.1 out   (F8 x4)
+  22225.4 in  B0 79 00
+  22227.4 out B0 79 00  (F8 x4)
+  22325.4 in  B0 78 00
+  22327.3 out B0 78 00 FC FC  (F8 x446)
+  33499.5 out   (F8 x26)
+  34144.4 --- test 19 (marker) ---
+  34147.1 out FA  (F8 x9)
+  34344.5 in  F0 41 10 42 12 40 00 7F 00 41 F7
+  34366.9 out   (F8 x12)
+  34644.5 in  90 3C 40
+  34647.4 out 90 3C 40  (F8 x4)
+  34744.5 in  80 3C 40
+  34747.2 out 80 3C 40  (F8 x462)
+  66621.2 out FC  (F8 x1)
+  66687.4 out FC  (F8 x12)
+  67044.1 out FC  (F8 x27)
+  67761.9 out   (F8 x26)
+  68405.9 --- test 1 (marker) ---
+  68409.5 out FA FC FC  (F8 x109)
+  71169.2 out   (F8 x22)
+end, from MPU 2180 bytes, to MPU 47 bytes

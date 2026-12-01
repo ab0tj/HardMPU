@@ -34,11 +34,13 @@ void MPU401_Init();
 void MPU401_WriteCommand(Bit8u val);
 Bit8u MPU401_ReadData(void);
 void MPU401_WriteData(Bit8u val);
-Bit8u QueueUsed();
+Bitu QueueUsed();
 void send_midi_byte();
 void output_to_uart(Bit8u val);
 void wait_for_uart();
 Bit8u uart_tx_status();
+void MPU401_MidiIn(Bit8u val);
+void midi_in_select(bool uart1);
 
 #define EXPORT_H
 #endif

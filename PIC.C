@@ -78,6 +78,12 @@ void PIC_RemoveEvents(EventID event)
         event_countdown[event]=0;
 }
 
+/* HardMPU: Is the event counting down? */
+bool PIC_EventPending(EventID event)
+{
+        return event_countdown[event]!=0;
+}
+
 void PIC_Init(void)
 {
         Bit8u i;

@@ -1,0 +1,6 @@
+mpu-pc98-clicks48.wav (MU500 line out, UA-1000, 48 kHz): 48000 Hz, channel 5 of 12 used
+84 sounds, the longest run 0.4-0.6 s apart is 64 clicks from 173.959 s
+64 clicks
+first to last  31.3738 s   (31.5000 s at the right tempo for 64 clicks)
+beat           0.49800 s   min 0.49771  max 0.49825
+tempo          120.483   (120 expected, +0.40 %)

@@ -1,0 +1,95 @@
+MPUTEST 4 - MPU-401 MIDI IN / recording test, MPU at E0D0h
+T1 22h start record, 11h stop record
+  22h  : FE
+  wait : F8
+  11h  : FE 92 FC
+T2 ABh request record counter
+  22h  : FE F8
+  ABh  : FE 8F
+  11h  : FE 50 FC
+T3 record 3 s, nothing on MIDI IN
+  22h..: FE F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00
+         F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+  11h  : F8 FE 10 FC
+T4 20h stand-by, then 02h MIDI START
+  20h  : FE
+  02h  : FE
+  11h  : FE
+T5 11h while not recording
+  11h  : FE
+T10 notes, running status, FE and F8 on MIDI IN
+  22h..: FE 0C 90 3C 40 15 3E 40 2A 3C 00 15 40 40 15 40 00 15 91 3C 40 00 3C 00
+         F8 66 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8
+  11h  : FE 91 FC
+T11 bender, controls, after touch (default 86h)
+  22h..: FE 4B B0 40 7F 15 40 00 54 C0 05 F8 3C F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8
+         00 F9 F8
+  11h  : FE 88 FC
+T12 same with 87h bender on
+  22h..: FE 0C E0 00 50 15 B0 01 40 15 07 64 15 40 7F 15 40 00 15 60 01 15 D0 40
+         15 A0 3C 20 15 C0 05 F8 3C F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8
+  11h  : FE B3 FC
+T13 acceptable channels: ch 1 only
+  22h..: FE 0C 90 3C 40 3F 80 3C 40 F8 A5 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+         F8
+  11h  : FE 87 FC
+T14 88h thru off, ch 1 only
+  22h..: FE 0C 90 3C 40 3F 80 3C 40 F8 A5 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+         F8
+  11h  : FE 87 FC
+T15 33h 88h all thru off
+  22h..: FE 0C 90 3C 40 3F 80 3C 40 F8 A5 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+         F8
+  11h  : FE 87 FC
+T16 ALL NOTES OFF from MIDI IN
+  22h..: FE 0C 90 3C 40 15 40 40 15 40 00 00 3C 00 3F 91 43 40 15 43 00 F8 66 F9
+         F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8
+  11h  : FE 8F FC
+T17 MODE messages (default)
+  22h..: FE F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8
+  11h  : FE 7F FC
+T18 MODE messages with 35h
+  22h..: FE 0C B0 7C 00 15 7E 01 15 7A 00 F8 BA F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8
+         00 F9 F8
+  11h  : FE 88 FC
+T19 EXCLUSIVE (default)
+  22h..: FE 4B 90 3C 40 15 80 3C 40 F8 90 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+         F8
+  11h  : FE 9A FC
+T20 EXCLUSIVE with 97h
+  22h..: FE FF F0 41 10 42 12 40 00 7F 00 41 F7 FF F0 01 02 F7 4B 90 3C 40 15 80
+         3C 40 F8 90 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8
+  11h  : FE 92 FC
+T21 EXCLUSIVE THRU 37h
+  22h..: FE 4B 90 3C 40 15 80 3C 40 F8 90 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+         F8
+  11h  : FE 87 FC
+T22 DATA IN STOP 8Bh
+  data : 90 3C 40 40 40 80 3C 40 90 40 00 C1 05
+T23 DATA IN STOP 8Bh with 34h
+  data : 00 90 3C 40 00 40 40 00 80 3C 40 00 90 40 00 00 C1 05
+T24 20h stand-by, FA/FC from MIDI IN
+  20h..: FE 00 90 3C 40 2A 40 40 2A 80 40 40 2A FC
+  11h  : FE
+T25 same with 39h
+  20h..: FE 00 90 3C 40 FF FA 2A 40 40 2A 80 40 40 FF FC 2A FC
+  11h  : FE
+T26 PROGRAM CHANGE before 22h
+  wait :
+  22h..: FE 00 C1 06 00 C2 07 F8
+  11h  : FE DF FC
+T27 same, ch 1 only
+  wait :
+  22h..: FE F8
+  11h  : FE DB FC
+T28 COMMON with 38h
+  22h..: FE FF F2 10 20 FF F3 05 FF F6 4B 90 3C 40 F8 A5 F9 F8 F8 00 F9 F8 F8 00
+         F9 F8 F8 00 F9 F8
+  11h  : FE B1 FC
+T29 95h clock to host while stopped
+  wait :
+T30 UART mode
+  3Fh  : FE FE
+  data : 90 3C 40 FE FE F0 01 02 F7 90 3E 40 FE FE FE FE FE FE FE FE FE FE FE FE
+         FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE FE
+         FE FE FE FE FE FE

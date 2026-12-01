@@ -34,6 +34,9 @@
 /* HardMPU includes */
 #include "config.h"
 #include <util/delay.h>
+#include <avr/pgmspace.h>
+#include <avr/io.h>
+#include <avr/interrupt.h>
 
 /* SOFTMPU: Additional defines, typedefs etc. for C */
 typedef unsigned long Bit32u;
@@ -44,7 +47,7 @@ typedef int Bits;
 /* RAWBUF: This is the buffer for outgoing MIDI data. The larger the buffer,
 	the less likely it is to overrun when SysEx delay is enabled and large SysEx
 	transfers are occurring. */
-#define RAWBUF  14336
+#define RAWBUF  13312	/* HardMPU: was 14336, 1 KB went to the MPU queue and MIDI IN table */
 
 typedef struct ring_buffer {
 	unsigned char buffer[RAWBUF];
@@ -62,7 +65,8 @@ static const char* MIDI_welcome_msg = "\xf0\x41\x10\x16\x12\x20\x00\x00  *** Har
 
 static Bit8u MIDI_note_off[3] = { 0x80,0x00,0x00 }; /* SOFTMPU */
 
-static const Bit8u MIDI_evt_len[256] = {
+/* HardMPU: in flash to save RAM */
+static const Bit8u MIDI_evt_len[256] PROGMEM = {
   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,  // 0x00
   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,  // 0x10
   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,  // 0x20
@@ -120,11 +124,14 @@ static void PlayMsg(Bit8u* msg, Bitu len)
 {
 	// despite the name of this function, we're just going to buffer this message to send later.
 	for (Bitu i = 0; i < len; i++) {
+		Bit8u sreg = SREG;	/* HardMPU: the timer interrupt also adds bytes (playback, F8h) */
+		cli();
 		unsigned int next = (unsigned int)(midi_out_buff.head + 1) % RAWBUF;
 		if (next != midi_out_buff.tail) {
 			midi_out_buff.buffer[midi_out_buff.head] = msg[i];
 			midi_out_buff.head = next;
 		}
+		SREG = sreg;
 	}
 }
 
@@ -159,14 +166,13 @@ void MIDI_RawOutByte(Bit8u data) {
 
 	/* Test for a realtime MIDI message */
 	if (data>=0xf8) {
-		midi.rt_buf[0]=data;
-		PlayMsg(midi.rt_buf,1);
+		PlayMsg(&data,1);	/* HardMPU: not rt_buf, which EXCLUSIVE data uses too */
 		return;
 	}        
 	if (data&0x80) {
 		midi.status=data;
 		midi.cmd_pos=0;
-		midi.cmd_len=MIDI_evt_len[data];
+		midi.cmd_len=pgm_read_byte(&MIDI_evt_len[data]);
 	}
 	if (midi.cmd_len) {
 		midi.cmd_buf[midi.cmd_pos++]=data;
@@ -227,6 +233,10 @@ void send_midi_byte() {
 	Bit8u data = midi_out_buff.buffer[midi_out_buff.tail];
 	midi_out_buff.tail = (unsigned int)(midi_out_buff.tail + 1) % RAWBUF;	// increment tail, wrap to 0 if we're at the end
 
+	if (data>=0xf8) {	/* HardMPU: real time goes out inside EXCLUSIVE too */
+		output_to_uart(data);
+		return;
+	}
 	if (midi.sysex.status==0xf0) {
 		if (!(data&0x80)) {
 			if (midi.sysex.used==SYSEX_SIZE) {

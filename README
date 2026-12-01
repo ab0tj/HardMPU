@@ -1,14 +1,15 @@
 HardMPU: An intelligent MPU-401 compatible MIDI interface based on an Atmega microcontroller and SoftMPU software.
 
 Features:
-- IRQ driven intelligent mode compatible
-- UART mode compatible
+- IRQ driven intelligent mode compatible, including recording from MIDI IN
+- UART mode compatible, including MIDI IN
 - SysEx delay for Roland MT-32 on faster computers
 - "Fake all notes off" for Roland RA-50
 - JTAG, ISP, and UART interfaces for user expansion
 
 Limitations:
-- Playback only, recording planned but not yet implemented
+- Recording: no MIDI SYNC ($82), no FSK sync; the MIDI IN note table holds 32 notes; MIDI clocks are
+  not sent to MIDI OUT all the time as a real MPU-401 does
 - Requires an ISA slot in your computer
 
 This software is covered by the GPL. The circuit design is free for non-commercial use.

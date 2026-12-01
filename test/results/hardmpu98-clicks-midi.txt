@@ -1,0 +1,7 @@
+waiting for NOTE ONs on /dev/snd/midiC4D0 (Ctrl-C to stop)
+
+12316 bytes came in, 486 of them not F8; first ones: FC FC F0 7E 7F 09 01 F7 B0 7B 00 B1 7B 00 B2 7B 00 B3 7B 00 B4 7B 00 B5 7B 00 B6 7B 00 B7 7B 00 B8 7B 00 B9 7B 00 BA 7B 00 BB 7B 00 BC 7B 00 BD
+64 clicks
+first to last  31.5017 s   (31.5000 s at the right tempo for 64 clicks)
+beat           0.50003 s   min 0.49980  max 0.50021
+tempo          119.994   (120 expected, -0.01 %)
