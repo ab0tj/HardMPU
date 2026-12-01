@@ -37,6 +37,53 @@ void send_isa_byte(unsigned char byte);
 unsigned char recv_isa_byte();
 void recv_ctl_byte();
 
+// MIDI IN receive buffer, filled by the UART RX interrupt.
+// One MIDI byte takes 320us; the UART itself only holds two.
+#define MIDI_IN_BUF	64			// must be a power of 2
+static volatile Bit8u midi_in_buf[MIDI_IN_BUF];
+static volatile Bit8u midi_in_head;	// written by the interrupt
+static Bit8u midi_in_tail;			// written by the main loop
+
+static inline void midi_in_store(Bit8u status, Bit8u data)
+{
+	// FE: framing error, the byte is garbage. DOR: bytes were lost before
+	// this one, but this one is good. Bit positions are the same for both UARTs.
+	if (status & (1<<FE0)) return;
+	Bit8u next = (midi_in_head + 1) & (MIDI_IN_BUF - 1);
+	if (next == midi_in_tail) return;	// buffer full, drop
+	midi_in_buf[midi_in_head] = data;
+	midi_in_head = next;
+}
+
+ISR(USART0_RX_vect)
+{
+	Bit8u status = UCSR0A;	// read status before data
+	midi_in_store(status, UDR0);
+}
+
+ISR(USART1_RX_vect)
+{
+	Bit8u status = UCSR1A;
+	midi_in_store(status, UDR1);
+}
+
+// Listen on UART1 (uart1 = true) or UART0 (the MIDI port), not both,
+// so the two streams don't get mixed.
+void midi_in_select(bool uart1)
+{
+	Bit8u sreg = SREG;	// called before and after sei() in main()
+	cli();
+	if (uart1) {
+		UCSR0B &= ~((1<<RXEN0)|(1<<RXCIE0));
+		UCSR1B |= (1<<RXEN1)|(1<<RXCIE1);
+	} else {
+		UCSR1B &= ~((1<<RXEN1)|(1<<RXCIE1));
+		UCSR0B |= (1<<RXEN0)|(1<<RXCIE0);
+	}
+	midi_in_tail = midi_in_head;	// drop anything left from before
+	SREG = sreg;
+}
+
 int main(void)
 {
 	// init GPIO
@@ -60,7 +107,7 @@ int main(void)
 	}
 	
 	// init UART
-	UCSR0B = (1<<TXEN0);//|(1<<RXEN0);
+	UCSR0B = (1<<TXEN0);	// RX is turned on by midi_in_select()
 	UCSR1B = (1<<TXEN1);
 	UBRR0  = BAUD_MIDI;
 	UBRR1  = BAUD_UART;
@@ -89,10 +136,12 @@ int main(void)
 			MPU401_WriteData(recv_isa_byte());
 		}
 		// do midi i/o
-		send_midi_byte();				// see if we need to send a byte	
-		/* if (UCSR0A & (1<<RXC0)) {	// midi uart rx buffer is full
-			process_midi_byte();
-		} */
+		send_midi_byte();				// see if we need to send a byte
+		if (midi_in_tail != midi_in_head) {	// a byte came in on MIDI IN
+			Bit8u data = midi_in_buf[midi_in_tail];
+			midi_in_tail = (midi_in_tail + 1) & (MIDI_IN_BUF - 1);
+			MPU401_MidiIn(data);
+		}
     }
 }
 
