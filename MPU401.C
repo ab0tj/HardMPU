@@ -166,7 +166,7 @@ void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
 			case  0x4:      /* Stop */
 				PIC_RemoveEvents(MPU_EVENT);
 				mpu.state.playing=false;
-				for (i=0xb0;i<0xbf;i++) {  /* All notes off */
+				for (i=0xb0;i<=0xbf;i++) {  /* All notes off (HardMPU: channel 16 too) */
 					MIDI_RawOutByte(i);
 					MIDI_RawOutByte(0x7b);
 					MIDI_RawOutByte(0);
@@ -272,7 +272,7 @@ void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
 			break;
 		case 0xb9:      /* Clear play map */
 		case 0xb8:      /* Clear play counters */
-			for (i=0xb0;i<0xbf;i++) {  /* All notes off */
+			for (i=0xb0;i<=0xbf;i++) {  /* All notes off (HardMPU: channel 16 too) */
 				MIDI_RawOutByte((Bit8u)i);
 				MIDI_RawOutByte(0x7b);
 				MIDI_RawOutByte(0);
