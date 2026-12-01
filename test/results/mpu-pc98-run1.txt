@@ -1,0 +1,30 @@
+MPUTEST 2 - MPU-401 MIDI IN / recording test, MPU at E0D0h
+T1 22h start record, 11h stop record
+  22h  : FE
+  wait : F8
+  11h  : FE 7D FC
+T2 ABh request record counter
+  22h  : FE F8
+  ABh  : FE 78
+  11h  : FE 4B FC
+T3 record 3 s, nothing on MIDI IN
+  22h..: FE F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00
+         F9 F8 F8 00 F9 F8 F8 00 F9 F8
+  11h  : F8 00 F9 FE 0A FC
+T4 20h stand-by, then 02h MIDI START
+  20h  : FE
+  02h  : FE F8
+  11h  : FE 32 FC
+T5 11h while not recording
+  11h  : FE
+T10 notes, running status, FE and F8 on MIDI IN
+  22h..: FE F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+  11h  : F8 FE 05 FC
+T11 bender, controls, after touch (default 86h)
+  22h..: FE F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+  11h  : F8 FE 05 FC
+T12 same with 87h bender on
+  22h..: FE F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9 F8 F8 00 F9
+  11h  : F8 FE 05 FC
+T13 acceptable channels: ch 1 only
+  22h..: FE F8 F8 00 F9 F8 F8 00^C

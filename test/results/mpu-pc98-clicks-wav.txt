@@ -1,0 +1,5 @@
+mpu-pc98-clicks.wav (MU500 line out, UA-1000): 96000 Hz, channel 5 of 12 used
+64 clicks
+first to last  31.3707 s   (31.5000 s at the right tempo for 64 clicks)
+beat           0.49795 s   min 0.49265  max 0.50134
+tempo          120.495   (120 expected, +0.41 %)
