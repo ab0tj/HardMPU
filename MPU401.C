@@ -34,6 +34,7 @@
 /* HardMPU includes */
 #include <avr/sfr_defs.h>
 #include <avr/io.h>
+#include <avr/interrupt.h>
 
 /* SOFTMPU: Additional defines, typedefs etc. for C */
 typedef unsigned short Bit16u;
@@ -128,8 +129,13 @@ Bit8u QueueUsed() {
 	return mpu.queue_used;
 }
 
+/* HardMPU: The queue is used with interrupts off. Playback in the timer
+   interrupt adds requests to it while the main loop takes bytes out. */
 static void QueueByte(Bit8u data) {
+	Bit8u sreg;
 	if (mpu.state.block_ack) {mpu.state.block_ack=false;return;}
+	sreg=SREG;
+	cli();
 	if (mpu.queue_used==0 && mpu.intelligent) mpu.state.irq_pending=true;
 	if (mpu.queue_used<MPU401_QUEUE) {
 		Bit8u pos=mpu.queue_used+mpu.queue_pos;
@@ -138,11 +144,15 @@ static void QueueByte(Bit8u data) {
 		mpu.queue_used++;
 		mpu.queue[pos]=data;
 	} /*else LOG(LOG_MISC,LOG_NORMAL)("MPU401:Data queue full");*/ /* SOFTMPU */
+	SREG=sreg;
 }
 
 static void ClrQueue(void) {
+	Bit8u sreg=SREG;
+	cli();
 	mpu.queue_used=0;
 	mpu.queue_pos=0;
+	SREG=sreg;
 }
 
 void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
@@ -311,11 +321,14 @@ void MPU401_WriteCommand(Bit8u val) { /* SOFTMPU */
 
 Bit8u MPU401_ReadData(void) { /* SOFTMPU */
 	Bit8u ret=MSG_MPU_ACK;	// HardMPU: we shouldn't be running this function if the queue is empty.
+	Bit8u sreg=SREG;	/* HardMPU: see QueueByte */
+	cli();
 	//if (mpu.queue_used) {
 		if (mpu.queue_pos>=MPU401_QUEUE) mpu.queue_pos-=MPU401_QUEUE;
 		ret=mpu.queue[mpu.queue_pos];
 		mpu.queue_pos++;mpu.queue_used--;
 	//}
+	SREG=sreg;
 	if (!mpu.intelligent) return ret;
 
 	if (ret>=0xf0 && ret<=0xf7) { /* MIDI data request */
