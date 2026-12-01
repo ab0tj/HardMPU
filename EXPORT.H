@@ -34,7 +34,7 @@ void MPU401_Init();
 void MPU401_WriteCommand(Bit8u val);
 Bit8u MPU401_ReadData(void);
 void MPU401_WriteData(Bit8u val);
-Bit8u QueueUsed();
+Bitu QueueUsed();
 void send_midi_byte();
 void output_to_uart(Bit8u val);
 void wait_for_uart();

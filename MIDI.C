@@ -34,6 +34,7 @@
 /* HardMPU includes */
 #include "config.h"
 #include <util/delay.h>
+#include <avr/pgmspace.h>
 #include <avr/io.h>
 #include <avr/interrupt.h>
 
@@ -46,7 +47,7 @@ typedef int Bits;
 /* RAWBUF: This is the buffer for outgoing MIDI data. The larger the buffer,
 	the less likely it is to overrun when SysEx delay is enabled and large SysEx
 	transfers are occurring. */
-#define RAWBUF  14336
+#define RAWBUF  13312	/* HardMPU: was 14336, 1 KB went to the MPU queue and MIDI IN table */
 
 typedef struct ring_buffer {
 	unsigned char buffer[RAWBUF];
@@ -64,7 +65,8 @@ static const char* MIDI_welcome_msg = "\xf0\x41\x10\x16\x12\x20\x00\x00  *** Har
 
 static Bit8u MIDI_note_off[3] = { 0x80,0x00,0x00 }; /* SOFTMPU */
 
-static const Bit8u MIDI_evt_len[256] = {
+/* HardMPU: in flash to save RAM */
+static const Bit8u MIDI_evt_len[256] PROGMEM = {
   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,  // 0x00
   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,  // 0x10
   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,  // 0x20
@@ -122,7 +124,7 @@ static void PlayMsg(Bit8u* msg, Bitu len)
 {
 	// despite the name of this function, we're just going to buffer this message to send later.
 	for (Bitu i = 0; i < len; i++) {
-		Bit8u sreg = SREG;	/* HardMPU: playback in the timer interrupt also adds bytes */
+		Bit8u sreg = SREG;	/* HardMPU: the timer interrupt also adds bytes (playback, F8h) */
 		cli();
 		unsigned int next = (unsigned int)(midi_out_buff.head + 1) % RAWBUF;
 		if (next != midi_out_buff.tail) {
@@ -170,7 +172,7 @@ void MIDI_RawOutByte(Bit8u data) {
 	if (data&0x80) {
 		midi.status=data;
 		midi.cmd_pos=0;
-		midi.cmd_len=MIDI_evt_len[data];
+		midi.cmd_len=pgm_read_byte(&MIDI_evt_len[data]);
 	}
 	if (midi.cmd_len) {
 		midi.cmd_buf[midi.cmd_pos++]=data;
